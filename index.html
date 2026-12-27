@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Magnetic Text Glass Dock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root,
+    html[data-theme="light"] {
+      --bg: #f4f2ee;
+      --dot: rgba(41, 37, 36, 0.08);
+      --switch-bg: rgba(255, 255, 255, 0.78);
+      --switch-border: rgba(20, 21, 25, 0.1);
+      --switch-ink: #141519;
+      --switch-muted: #62636c;
+
+      --dock-bg: rgba(54, 53, 48, 0.94);
+      --dock-border: rgba(255, 255, 255, 0.16);
+      --dock-rim: rgba(255, 255, 255, 0.18);
+      --dock-shadow:
+        0 24px 48px -12px rgba(41, 37, 36, 0.28),
+        0 2px 6px rgba(41, 37, 36, 0.08);
+    }
+
+    html[data-theme="black"] {
+      --bg: #050506;
+      --dot: rgba(255, 255, 255, 0.075);
+      --switch-bg: rgba(22, 22, 26, 0.84);
+      --switch-border: rgba(255, 255, 255, 0.12);
+      --switch-ink: #ffffff;
+      --switch-muted: #8e8e98;
+
+      --dock-bg: rgba(20, 20, 24, 0.94);
+      --dock-border: rgba(255, 255, 255, 0.14);
+      --dock-rim: rgba(255, 255, 255, 0.12);
+      --dock-shadow:
+        0 28px 60px -12px rgba(0, 0, 0, 0.85),
+        0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg) radial-gradient(var(--dot) 1.2px, transparent 1.2px) 0 0 / 24px 24px;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 240ms ease;
+    }
+
+    /* Minimal Top-Right Theme Switcher */
+    .top-bar {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--switch-bg);
+      border: 1px solid var(--switch-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .theme-btn {
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: var(--switch-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .theme-btn.is-active {
+      background: var(--switch-ink);
+      color: var(--bg);
+    }
+
+    /* Stage */
+    .dock-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    /* Magnetic Glass Dock */
+    .dock {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 22px;
+      max-width: 100%;
+      background: var(--dock-bg);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid var(--dock-border);
+      border-radius: 20px;
+      box-shadow:
+        var(--dock-shadow),
+        inset 0 1px 1px var(--dock-rim);
+      transition: background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+    }
+
+    /* Specular Reflection Sheen */
+    .glass-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.16) 0%, transparent 65%);
+      transition: background 0.1s ease-out;
+    }
+
+    /* Dock Text Items */
+    .dock-item {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 12px;
+      color: rgb(182, 181, 176);
+      font-size: 14.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      white-space: nowrap;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .dock-item:hover,
+    .dock-item.active {
+      color: #ffffff;
+    }
+
+    .dock-item:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    /* Active Indicator Dot */
+    .active-dot {
+      position: absolute;
+      bottom: 3px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #ffffff;
+      opacity: 0;
+      transform: scale(0);
+      transition: opacity 0.2s, transform 0.25s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    .dock-item.active .active-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Divider */
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      margin: 0 6px;
+      background: rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    /* Membership Infinity CTA */
+    .cta-member {
+      flex-direction: row;
+      gap: 7px;
+      height: 38px;
+      padding: 0 13px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 13.5px;
+      transition: background 0.2s ease;
+    }
+
+    .cta-member:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .infinity-svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .infinity-loop {
+      animation: member-loop 2.4s linear infinite;
+    }
+
+    @keyframes member-loop {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -100; }
+    }
+
+    /* Coral Live-Canvas CTA */
+    .cta-coral {
+      flex-direction: row;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 11px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f97352 0%, #ea5838 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        0 6px 16px rgba(234, 88, 56, 0.34);
+      color: #ffffff;
+      font-size: 13.5px;
+    }
+
+    #coral-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .cta-coral-label {
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 1px 2px rgba(112, 28, 14, 0.45);
+    }
+
+    @media (max-width: 780px) {
+      .dock {
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .dock::-webkit-scrollbar {
+        display: none;
+      }
+      .cta-member-label {
+        display: none;
+      }
+      .cta-member {
+        width: 38px;
+        padding: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="theme-switch" role="group" aria-label="Theme">
+      <button type="button" class="theme-btn is-active" data-set-theme="light">Light</button>
+      <button type="button" class="theme-btn" data-set-theme="black">Black</button>
+    </div>
+  </div>
+
+  <div class="dock-container">
+    <nav class="dock" id="dock" aria-label="3D Magnetic Text Dock">
+      <div class="glass-sheen" id="sheen" aria-hidden="true"></div>
+
+      <a href="#components" class="dock-item active" aria-current="page">
+        <span class="dock-label">Components</span>
+        <span class="active-dot" aria-hidden="true"></span>
+      </a>
+
+      <a href="#reviews" class="dock-item">
+        <span class="dock-label">Reviews</span>
+        <span class="active-dot" aria-hidden="true"></span>
+      </a>
+
+      <a href="#packages" class="dock-item">
+        <span class="dock-label">Packages</span>
+        <span class="active-dot" aria-hidden="true"></span>
+      </a>
+
+      <a href="#membership" class="dock-item">
+        <span class="dock-label">Membership</span>
+        <span class="active-dot" aria-hidden="true"></span>
+      </a>
+
+      <a href="#faq" class="dock-item">
+        <span class="dock-label">FAQ</span>
+        <span class="active-dot" aria-hidden="true"></span>
+      </a>
+
+      <span class="dock-divider" aria-hidden="true"></span>
+
+      <a href="#membership" class="dock-item cta-member" aria-label="Get membership">
+        <svg viewBox="0 0 24 24" class="infinity-svg" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path
+            d="M12 12c-2-2.5-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.5 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.5-5.5-4z"
+            stroke="currentColor"
+            stroke-opacity="0.38"
+            stroke-width="1.8"
+          ></path>
+          <path
+            d="M12 12c-2-2.5-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1.5 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1.5-5.5-4z"
+            pathLength="100"
+            stroke="currentColor"
+            stroke-width="2.1"
+            stroke-dasharray="22 78"
+            class="infinity-loop"
+          ></path>
+        </svg>
+        <span class="cta-member-label">Membership</span>
+      </a>
+
+      <a href="#source-code" class="dock-item cta-coral">
+        <canvas id="coral-canvas" width="280" height="72" aria-hidden="true"></canvas>
+        <span class="cta-coral-label">Get source code</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      const htmlEl = document.documentElement;
+      const dock = document.getElementById("dock");
+      const sheen = document.getElementById("sheen");
+      const navLinks = Array.from(document.querySelectorAll(".dock-item")).filter(
+        (el) => !el.classList.contains("cta-member") && !el.classList.contains("cta-coral")
+      );
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const PEAK_BOOST = 0.3;
+      const RADIUS = 130;
+      const STIFFNESS = 0.2;
+      const DAMPING = 0.74;
+      const BASE_PAD_X = 22;
+
+      const dockDivider = document.querySelector(".dock-divider");
+      const ctaItems = Array.from(document.querySelectorAll(".cta-member, .cta-coral"));
+
+      const springs = navLinks.map((el) => ({
+        el,
+        scale: 1,
+        velocity: 0,
+        target: 1,
+        restCenterX: 0,
+        restWidth: 0,
+      }));
+
+      let mouseLocalX = null;
+      let rafId = null;
+
+      function measureRestGeometry() {
+        if (mouseLocalX !== null || rafId !== null) return;
+        springs.forEach((s) => {
+          s.restWidth = s.el.offsetWidth;
+          s.restCenterX = s.el.offsetLeft + s.restWidth / 2;
+        });
+      }
+
+      function updateTargets(localX) {
+        if (localX === null) {
+          springs.forEach((s) => (s.target = 1));
+          return;
+        }
+
+        springs.forEach((s) => {
+          const dist = Math.abs(localX - s.restCenterX);
+          if (dist < RADIUS) {
+            // Smooth raised-cosine bell curve: seamless crossfade in the gap between 2 words
+            const cosine = 0.5 * (1 + Math.cos((Math.PI * dist) / RADIUS));
+            s.target = 1 + PEAK_BOOST * Math.pow(cosine, 1.1);
+          } else {
+            s.target = 1;
+          }
+        });
+      }
+
+      function syncLinkColor(s) {
+        const boost = Math.max(0, s.scale - 1);
+        const t = Math.min(1, boost / PEAK_BOOST);
+        const r = Math.round(182 + (255 - 182) * t);
+        const g = Math.round(181 + (255 - 181) * t);
+        const b = Math.round(176 + (255 - 176) * t);
+
+        if (s.el.classList.contains("active")) {
+          s.el.style.color = `rgb(${Math.max(r, 240)}, ${Math.max(g, 240)}, ${Math.max(b, 236)})`;
+        } else {
+          s.el.style.color = `rgb(${r}, ${g}, ${b})`;
+        }
+      }
+
+      function stepSprings() {
+        let moving = false;
+
+        springs.forEach((s) => {
+          const force = (s.target - s.scale) * STIFFNESS;
+          s.velocity = (s.velocity + force) * DAMPING;
+          s.scale += s.velocity;
+
+          if (Math.abs(s.target - s.scale) > 0.0006 || Math.abs(s.velocity) > 0.0006) {
+            moving = true;
+          } else {
+            s.scale = s.target;
+            s.velocity = 0;
+          }
+        });
+
+        const extraWidths = springs.map((s) => s.restWidth * (s.scale - 1));
+        const totalExtra = extraWidths.reduce((sum, w) => sum + w, 0);
+
+        // Continuous normalized anchor (0..1) — zero hitch between links
+        const firstX = springs[0].restCenterX;
+        const lastX = springs[springs.length - 1].restCenterX;
+        const span = Math.max(1, lastX - firstX);
+        const anchorRatio =
+          mouseLocalX === null
+            ? 0.5
+            : Math.max(0, Math.min(1, (mouseLocalX - firstX) / span));
+
+        // Gently breathe the dock container outward in sync with totalExtra
+        const extraPad = totalExtra * 0.24;
+        dock.style.paddingLeft = `${(BASE_PAD_X + extraPad).toFixed(2)}px`;
+        dock.style.paddingRight = `${(BASE_PAD_X + extraPad).toFixed(2)}px`;
+
+        let leftAccum = 0;
+        springs.forEach((s, i) => {
+          const halfExtra = extraWidths[i] / 2;
+          const centerShift = leftAccum + halfExtra - totalExtra * anchorRatio;
+          leftAccum += extraWidths[i];
+
+          const tx = centerShift * 0.45;
+          s.el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) scale(${s.scale.toFixed(4)})`;
+          syncLinkColor(s);
+        });
+
+        // Keep Full-mode divider & CTAs comfortably clear of FAQ when expanded
+        const ctaShift = (totalExtra * (1 - anchorRatio) * 0.22).toFixed(2);
+        if (dockDivider) dockDivider.style.transform = `translate3d(${ctaShift}px, 0, 0)`;
+        ctaItems.forEach((cta) => {
+          cta.style.transform = `translate3d(${ctaShift}px, 0, 0)`;
+        });
+
+        if (moving) {
+          rafId = requestAnimationFrame(stepSprings);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function kickLoop() {
+        if (reducedMotion) {
+          springs.forEach((s) => {
+            s.scale = s.target;
+            s.el.style.transform = `scale(${s.scale})`;
+            syncLinkColor(s);
+          });
+          return;
+        }
+        if (!rafId) {
+          rafId = requestAnimationFrame(stepSprings);
+        }
+      }
+
+      dock.addEventListener("mousemove", (e) => {
+        const r = dock.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
+        const currentPadLeft = parseFloat(dock.style.paddingLeft) || BASE_PAD_X;
+        mouseLocalX = x - (currentPadLeft - BASE_PAD_X);
+
+        sheen.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255, 255, 255, 0.08) 0%, transparent 60%)`;
+
+        updateTargets(mouseLocalX);
+        kickLoop();
+      });
+
+      dock.addEventListener("mouseleave", () => {
+        mouseLocalX = null;
+        sheen.style.background =
+          "radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 65%)";
+        updateTargets(null);
+        kickLoop();
+      });
+
+      navLinks.forEach((item, idx) => {
+        item.addEventListener("click", (e) => {
+          e.preventDefault();
+          navLinks.forEach((i) => {
+            i.classList.remove("active");
+            i.removeAttribute("aria-current");
+          });
+          item.classList.add("active");
+          item.setAttribute("aria-current", "page");
+          springs.forEach(syncLinkColor);
+          updateTargets(springs[idx].restCenterX);
+          kickLoop();
+        });
+      });
+
+      const ro = new ResizeObserver(measureRestGeometry);
+      ro.observe(dock);
+      measureRestGeometry();
+
+      const themeBtns = Array.from(document.querySelectorAll("[data-set-theme]"));
+      themeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          htmlEl.dataset.theme = btn.dataset.setTheme;
+          themeBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        });
+      });
+
+      const coralCanvas = document.getElementById("coral-canvas");
+      if (coralCanvas && !reducedMotion) {
+        const ctx = coralCanvas.getContext("2d");
+        const w = coralCanvas.width;
+        const h = coralCanvas.height;
+        let t = 0;
+
+        function drawCoral() {
+          t += 0.022;
+          ctx.clearRect(0, 0, w, h);
+
+          const x1 = w * (0.25 + Math.sin(t) * 0.22);
+          const y1 = h * (0.5 + Math.cos(t * 0.8) * 0.3);
+          const g1 = ctx.createRadialGradient(x1, y1, 4, x1, y1, w * 0.55);
+          g1.addColorStop(0, "rgba(255, 198, 130, 0.58)");
+          g1.addColorStop(1, "rgba(249, 115, 82, 0)");
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, w, h);
+
+          const x2 = w * (0.75 + Math.cos(t * 0.9) * 0.2);
+          const y2 = h * (0.5 + Math.sin(t * 1.1) * 0.28);
+          const g2 = ctx.createRadialGradient(x2, y2, 4, x2, y2, w * 0.5);
+          g2.addColorStop(0, "rgba(225, 48, 62, 0.55)");
+          g2.addColorStop(1, "rgba(234, 88, 56, 0)");
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, w, h);
+
+          requestAnimationFrame(drawCoral);
+        }
+
+        drawCoral();
+      }
+    })();
+  </script>
+</body>
+</html>
